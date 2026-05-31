@@ -1,0 +1,81 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ====== 用户 ======
+model User {
+  id        Int      @id @default(autoincrement())
+  username  String   @unique
+  email     String   @unique
+  password  String
+  avatar    String?
+  bio       String?
+  role      String   @default("user") // user | admin
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  circles   Circle[]
+  posts     Post[]
+  comments  Comment[]
+}
+
+// ====== 圈子（my circle） ======
+model Circle {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  description String?
+  coverImage  String?
+  ownerId     Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  owner       User     @relation(fields: [ownerId], references: [id])
+  posts       Post[]
+  members     CircleMember[]
+}
+
+// ====== 圈子成员 ======
+model CircleMember {
+  id       Int    @id @default(autoincrement())
+  circleId Int
+  userId   Int
+  role     String @default("member") // member | moderator | owner
+
+  circle   Circle @relation(fields: [circleId], references: [id])
+  user     User   @relation(fields: [userId], references: [id])
+
+  @@unique([circleId, userId])
+}
+
+// ====== 文章/帖子 ======
+model Post {
+  id        Int      @id @default(autoincrement())
+  title     String
+  content   String
+  circleId  Int?
+  authorId  Int
+  published Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  circle    Circle?  @relation(fields: [circleId], references: [id])
+  author    User     @relation(fields: [authorId], references: [id])
+  comments  Comment[]
+}
+
+// ====== 评论 ======
+model Comment {
+  id        Int      @id @default(autoincrement())
+  content   String
+  postId    Int
+  authorId  Int
+  createdAt DateTime @default(now())
+
+  post      Post     @relation(fields: [postId], references: [id])
+  author    User     @relation(fields: [authorId], references: [id])
+}
